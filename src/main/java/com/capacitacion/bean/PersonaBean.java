@@ -1,53 +1,75 @@
 package com.capacitacion.bean;
 
-import jakarta.enterprise.context.RequestScoped;
+import com.capacitacion.model.Contacto;
+import jakarta.annotation.PostConstruct;
+import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Managed Bean CDI para el formulario de ingreso de persona.
- * Utiliza @Named y @RequestScoped de Jakarta EE (CDI).
+ * Utiliza @Named y @ViewScoped (mantiene la lista mientras se esté en la página).
  */
 @Named("personaBean")
-@RequestScoped
-public class PersonaBean {
+@ViewScoped
+public class PersonaBean implements Serializable {
 
-    private String nombre;
-    private String apellidos;
+    private static final long serialVersionUID = -8730948816225372079L;
+	private Contacto contacto;
+    private List<Contacto> listaContactos;
     private String mensaje;
+
+    @PostConstruct
+    public void init() {
+        // Inicializamos el objeto en vacío al construirse el bean
+        this.contacto = new Contacto();
+        this.listaContactos = new ArrayList<>();
+    }
 
     /**
      * Acción ejecutada al hacer clic en el botón "Ingresar".
-     * Procesa los datos ingresados y muestra un mensaje de confirmación.
-     *
-     * @return navegación (null para permanecer en la misma vista)
+     * Procesa los datos ingresados y los añade a la lista.
      */
-    public String ingresar() {
-        if (nombre != null && !nombre.trim().isEmpty()
-                && apellidos != null && !apellidos.trim().isEmpty()) {
+    public void ingresar() {
+        if (contacto.getNombre() != null && !contacto.getNombre().trim().isEmpty()
+                && contacto.getApellidos() != null && !contacto.getApellidos().trim().isEmpty()
+                && contacto.getCorreo() != null && !contacto.getCorreo().trim().isEmpty()) {
+            
+            // Agregamos a la lista
+            listaContactos.add(new Contacto(
+                contacto.getNombre().trim(), 
+                contacto.getApellidos().trim(), 
+                contacto.getCorreo().trim()
+            ));
+
             mensaje = "✅ ¡Datos registrados correctamente! Bienvenido/a: "
-                    + nombre.trim() + " " + apellidos.trim();
+                    + contacto.getNombre().trim() + " " + contacto.getApellidos().trim();
+            
+            // Seteamos el objeto a vacío nuevamente como se solicitó
+            this.contacto = new Contacto();
         } else {
             mensaje = "⚠️ Por favor, complete todos los campos antes de continuar.";
         }
-        return null; // permanece en la misma página
     }
 
     // ─── Getters y Setters ─────────────────────────────────────────────────────
 
-    public String getNombre() {
-        return nombre;
+    public Contacto getContacto() {
+        return contacto;
     }
 
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
+    public void setContacto(Contacto contacto) {
+        this.contacto = contacto;
     }
 
-    public String getApellidos() {
-        return apellidos;
+    public List<Contacto> getListaContactos() {
+        return listaContactos;
     }
 
-    public void setApellidos(String apellidos) {
-        this.apellidos = apellidos;
+    public void setListaContactos(List<Contacto> listaContactos) {
+        this.listaContactos = listaContactos;
     }
 
     public String getMensaje() {

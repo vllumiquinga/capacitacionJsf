@@ -5,6 +5,9 @@
       xmlns:p="http://primefaces.org/ui">
 
 <h:head>
+    <!-- Truco para Payara/Weld: Forzar la creación de la sesión antes de inyectar el bloque grande de CSS -->
+    <!-- de lo contrario el buffer hace flush automático, enviando cabeceras al cliente, y luego lanza error al querer iniciar sesión -->
+    <h:outputText value="#{facesContext.externalContext.getSession(true).id}" style="display:none;" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Capacitación JSF - Ingreso de Datos</title>
@@ -257,7 +260,7 @@
                 <div class="field-group">
                     <h:outputLabel for="inputNombre" value="Nombre" />
                     <h:inputText id="inputNombre"
-                                 value="#{personaBean.nombre}"
+                                 value="#{personaBean.contacto.nombre}"
                                  placeholder="Ingrese su nombre"
                                  required="true"
                                  requiredMessage="El nombre es obligatorio." />
@@ -268,23 +271,50 @@
                 <div class="field-group">
                     <h:outputLabel for="inputApellidos" value="Apellidos" />
                     <h:inputText id="inputApellidos"
-                                 value="#{personaBean.apellidos}"
+                                 value="#{personaBean.contacto.apellidos}"
                                  placeholder="Ingrese sus apellidos"
                                  required="true"
                                  requiredMessage="Los apellidos son obligatorios." />
                     <h:message for="inputApellidos" style="color:#f87171;font-size:0.8rem;" />
                 </div>
 
+                <!-- Campo: Correo -->
+                <div class="field-group">
+                    <h:outputLabel for="inputCorreo" value="Correo" />
+                    <h:inputText id="inputCorreo"
+                                 value="#{personaBean.contacto.correo}"
+                                 placeholder="Ingrese su correo electrónico"
+                                 required="true"
+                                 requiredMessage="El correo es obligatorio." />
+                    <h:message for="inputCorreo" style="color:#f87171;font-size:0.8rem;" />
+                </div>
+
                 <!-- Botón Ingresar -->
                 <h:commandButton id="btnIngresar"
                                  value="Ingresar"
                                  action="#{personaBean.ingresar}"
-                                 styleClass="btn-ingresar" />
+                                 styleClass="btn-ingresar">
+                    <f:ajax execute="@form" render="@form" />
+                </h:commandButton>
 
                 <!-- Mensaje de resultado (visible solo cuando hay respuesta) -->
                 <h:panelGroup rendered="#{not empty personaBean.mensaje}">
                     <div class="mensaje-result #{personaBean.mensaje.startsWith('✅') ? 'mensaje-exito' : 'mensaje-advertencia'}">
                         #{personaBean.mensaje}
+                    </div>
+                </h:panelGroup>
+
+                <!-- Lista de Contactos -->
+                <h:panelGroup rendered="#{not empty personaBean.listaContactos}">
+                    <div style="margin-top:20px;">
+                        <h3 style="font-size: 0.9rem; color: var(--text); margin-bottom: 10px; font-weight: 600;">Contactos Registrados:</h3>
+                        <ul style="list-style-type: none; padding: 0;">
+                            <ui:repeat value="#{personaBean.listaContactos}" var="c" xmlns:ui="jakarta.faces.facelets">
+                                <li style="background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--border); font-size: 0.85rem;">
+                                    <strong>#{c.nombre} #{c.apellidos}</strong> <br/> <span style="color: var(--text-muted);">#{c.correo}</span>
+                                </li>
+                            </ui:repeat>
+                        </ul>
                     </div>
                 </h:panelGroup>
 
