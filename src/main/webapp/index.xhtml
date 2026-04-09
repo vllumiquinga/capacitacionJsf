@@ -309,9 +309,9 @@
                     <div style="margin-top:20px;">
                         <h3 style="font-size: 0.9rem; color: var(--text); margin-bottom: 10px; font-weight: 600;">Contactos Registrados:</h3>
                         <ul style="list-style-type: none; padding: 0;">
-                            <ui:repeat value="#{personaBean.listaContactos}" var="c" xmlns:ui="jakarta.faces.facelets">
+                            <ui:repeat value="#{personaBean.listaContactos}" var="con" xmlns:ui="jakarta.faces.facelets">
                                 <li style="background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--border); font-size: 0.85rem;">
-                                    <strong>#{c.nombre} #{c.apellidos}</strong> <br/> <span style="color: var(--text-muted);">#{c.correo}</span>
+                                    <strong>#{con.nombre} #{con.apellidos}</strong> <br/> <span style="color: var(--text-muted);">#{con.correo}</span>
                                 </li>
                             </ui:repeat>
                         </ul>
