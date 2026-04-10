@@ -239,6 +239,59 @@
             color: var(--primary);
             font-weight: 600;
         }
+
+        /* ── WebSocket: panel de estado ─────────────────────────────────────── */
+        .ws-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.75rem;
+            justify-content: center;
+        }
+
+        .ws-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #64748b;                  /* gris = desconectado */
+            transition: background 0.4s ease;
+            flex-shrink: 0;
+        }
+
+        .ws-dot.conectado   { background: #34d399; box-shadow: 0 0 6px #34d399; }
+        .ws-dot.error       { background: #f87171; box-shadow: 0 0 6px #f87171; }
+
+        /* ── WebSocket: toast de notificación ───────────────────────────────── */
+        #wsToast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            min-width: 280px;
+            max-width: 380px;
+            background: rgba(15,15,26,0.92);
+            border: 1px solid var(--success-border);
+            border-radius: var(--radius);
+            padding: 1rem 1.2rem;
+            color: #6ee7b7;
+            font-size: 0.85rem;
+            font-weight: 500;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+            display: none;
+            z-index: 9999;
+            animation: fadeUp 0.35s ease both;
+        }
+
+        #wsToast .toast-title {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #34d399;
+            margin-bottom: 0.3rem;
+        }
     </style>
 </h:head>
 
@@ -324,7 +377,80 @@
             <p class="footer-text">
                 Proyecto de Capacitación · <span>JSF + Jakarta EE 10</span> · Payara 6
             </p>
+            <!-- Indicador de estado de la conexión WebSocket -->
+            <div class="ws-status">
+                <span id="wsDot" class="ws-dot"></span>
+                <span id="wsLabel">WebSocket: conectando...</span>
+            </div>
         </div>
     </div>
+
+    <!-- Toast de notificación WebSocket (flotante, esquina inferior derecha) -->
+    <div id="wsToast">
+        <div class="toast-title">&#x1F514; Notificación en tiempo real</div>
+        <span id="wsToastMsg"></span>
+    </div>
+
+    <script type="text/javascript">
+        // ─────────────────────────────────────────────────────────────────────
+        // Cliente WebSocket - capacitacion-jsf
+        // Se conecta al endpoint: /capacitacion-jsf/ws/contactos
+        // ─────────────────────────────────────────────────────────────────────
+
+        var wsDot   = document.getElementById('wsDot');
+        var wsLabel = document.getElementById('wsLabel');
+        var toast   = document.getElementById('wsToast');
+        var toastMsg = document.getElementById('wsToastMsg');
+        var toastTimer;
+
+        // Construimos la URL dinámica (funciona en cualquier puerto/contexto)
+        var wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        var wsUrl = wsProtocol + '//' + window.location.host
+                    + window.location.pathname.replace(/\/[^\/]*$/, '')
+                    + '/ws/contactos';
+
+        console.log('[WS] Conectando a:', wsUrl);
+        var socket = new WebSocket(wsUrl);
+
+        // ── 1. Conexión abierta ──────────────────────────────────────────────
+        socket.onopen = function(event) {
+            console.log('[WS] Conexión establecida con el servidor.');
+            wsDot.className   = 'ws-dot conectado';
+            wsLabel.textContent = 'WebSocket: conectado ✓';
+
+            // Enviamos un mensaje inicial al servidor
+            socket.send('index.xhtml conectado - ' + new Date().toLocaleTimeString());
+        };
+
+        // ── 2. Mensaje recibido desde el servidor ─────────────────────────────
+        socket.onmessage = function(event) {
+            console.log('[WS] Mensaje del servidor:', event.data);
+            mostrarToast(event.data);
+        };
+
+        // ── 3. Error ──────────────────────────────────────────────────────────
+        socket.onerror = function(event) {
+            console.error('[WS] Error en el WebSocket:', event);
+            wsDot.className   = 'ws-dot error';
+            wsLabel.textContent = 'WebSocket: error de conexión';
+        };
+
+        // ── 4. Cierre ─────────────────────────────────────────────────────────
+        socket.onclose = function(event) {
+            console.warn('[WS] Conexión cerrada. Código:', event.code);
+            wsDot.className   = 'ws-dot';
+            wsLabel.textContent = 'WebSocket: desconectado';
+        };
+
+        // ── Función: mostrar toast flotante ──────────────────────────────────
+        function mostrarToast(texto) {
+            toastMsg.textContent = texto;
+            toast.style.display  = 'block';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function() {
+                toast.style.display = 'none';
+            }, 5000);   // se oculta sola a los 5 segundos
+        }
+    </script>
 </h:body>
 </html>

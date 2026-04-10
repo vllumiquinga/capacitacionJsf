@@ -1,6 +1,7 @@
 package com.capacitacion.bean;
 
 import com.capacitacion.model.Contacto;
+import com.capacitacion.websocket.ContactoSocketServidor;
 import jakarta.annotation.PostConstruct;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
@@ -46,7 +47,15 @@ public class PersonaBean implements Serializable {
 
             mensaje = "✅ ¡Datos registrados correctamente! Bienvenido/a: "
                     + contacto.getNombre().trim() + " " + contacto.getApellidos().trim();
-            
+
+            // Notificamos en tiempo real a todos los navegadores conectados via WebSocket
+            ContactoSocketServidor.broadcast(
+                "Nuevo contacto registrado → "
+                + contacto.getNombre().trim() + " "
+                + contacto.getApellidos().trim()
+                + " (" + contacto.getCorreo().trim() + ")"
+            );
+
             // Seteamos el objeto a vacío nuevamente como se solicitó
             this.contacto = new Contacto();
         } else {
