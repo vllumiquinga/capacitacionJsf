@@ -386,10 +386,27 @@
                     <f:ajax execute="@form" render="@form" />
                 </h:commandButton>
 
+                <!-- Botón de Jakarta Batch -->
+                <h:commandButton id="btnEjecutarBatch"
+                                 value="Ejecutar Batch (CSV)"
+                                 action="#{personaBean.ejecutarBatch}"
+                                 styleClass="btn-ingresar"
+                                 style="margin-top: 10px; background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);">
+                    <f:ajax execute="@form" render="@form" />
+                </h:commandButton>
+
                 <!-- Mensaje de resultado (visible solo cuando hay respuesta) -->
                 <h:panelGroup rendered="#{not empty personaBean.mensaje}">
                     <div class="mensaje-result #{personaBean.mensaje.startsWith('✅') ? 'mensaje-exito' : 'mensaje-advertencia'}">
                         #{personaBean.mensaje}
+                    </div>
+                </h:panelGroup>
+
+                <!-- Panel Condicional del Reporte de Batch -->
+                <h:panelGroup rendered="#{not empty personaBean.reporteBatch}">
+                    <div style="margin-top:20px; padding: 15px; border-radius: 8px; background: rgba(0,0,0,0.15); border: 1px solid var(--primary);">
+                        <h3 style="font-size: 0.9rem; color: var(--accent); margin-bottom: 8px; text-transform: uppercase;">📊 Reporte de la Ejecución Batch</h3>
+                        <pre style="white-space: pre-wrap; font-size: 0.8rem; font-family: monospace; color: var(--text);">#{personaBean.reporteBatch}</pre>
                     </div>
                 </h:panelGroup>
 

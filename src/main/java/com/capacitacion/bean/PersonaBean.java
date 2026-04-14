@@ -16,6 +16,8 @@ import com.capacitacion.websocket.ContactoSocketServidor;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
+import jakarta.batch.runtime.JobExecution;
+import jakarta.batch.runtime.StepExecution;
 import jakarta.enterprise.concurrent.ManagedExecutorService;
 import jakarta.enterprise.concurrent.ManagedScheduledExecutorService;
 import jakarta.faces.view.ViewScoped;
@@ -33,6 +35,7 @@ public class PersonaBean implements Serializable {
 	private Contacto contacto;
 	private List<Contacto> listaContactos;
 	private String mensaje;
+	private String reporteBatch;
 
 	@Resource(lookup = "java:comp/DefaultManagedExecutorService")
 	private ManagedExecutorService executorService;
@@ -256,7 +259,78 @@ public class PersonaBean implements Serializable {
 		}
 	}
 
+	/**
+	 * Acción ejecutada al hacer clic en el botón "Ejecutar Batch". Ejecuta el
+	 * entorno Jakarta Batch para procesar el CSV.
+	 */
+	public void ejecutarBatch() {
+		try {
+			jakarta.batch.operations.JobOperator jobOperator = jakarta.batch.runtime.BatchRuntime.getJobOperator();
+			long executionId = jobOperator.start("jobGye", new java.util.Properties());
+
+			this.mensaje = "✅ Job de Batch iniciado (ID: " + executionId
+					+ "). Revisa la consola y las notificaciones WS.";
+			System.out.println(this.mensaje);
+
+			JobExecution execution;
+
+			while (true) {
+
+				execution = jobOperator.getJobExecution(executionId);
+
+				if (execution.getBatchStatus() != jakarta.batch.runtime.BatchStatus.STARTED
+						&& execution.getBatchStatus() != jakarta.batch.runtime.BatchStatus.STARTING) {
+					break;
+				}
+
+				Thread.sleep(1000);
+			}
+
+			// 📊 REPORTE
+			StringBuilder reporte = new StringBuilder();
+			reporte.append("===== REPORTE FINAL =====\n");
+			reporte.append("Estado: ").append(execution.getBatchStatus()).append("\n");
+			reporte.append("Inicio: ").append(execution.getStartTime()).append("\n");
+			reporte.append("Fin: ").append(execution.getEndTime()).append("\n\n");
+
+			List<StepExecution> steps = jobOperator.getStepExecutions(executionId);
+
+			for (StepExecution step : steps) {
+				reporte.append("Step: ").append(step.getStepName()).append("\n");
+				
+				// Extraemos los valores clave en vez de imprimir los objetos de memoria
+				long leidos = 0, escritos = 0, saltados = 0;
+				for (jakarta.batch.runtime.Metric m : step.getMetrics()) {
+					if (m.getType() == jakarta.batch.runtime.Metric.MetricType.READ_COUNT) leidos = m.getValue();
+					if (m.getType() == jakarta.batch.runtime.Metric.MetricType.WRITE_COUNT) escritos = m.getValue();
+					if (m.getType() == jakarta.batch.runtime.Metric.MetricType.READ_SKIP_COUNT) saltados = m.getValue();
+				}
+				
+				reporte.append("Leídos: ").append(leidos).append("\n");
+				reporte.append("Escritos: ").append(escritos).append("\n");
+				reporte.append("Saltados: ").append(saltados).append("\n");
+				reporte.append("Estado Step: ").append(step.getBatchStatus().name()).append("\n");
+				reporte.append("Fin Step: ").append(step.getEndTime()).append("\n");
+			}
+			
+			this.reporteBatch = reporte.toString();
+			System.out.println(this.reporteBatch);
+
+		} catch (Exception e) {
+			e.printStackTrace();
+			this.mensaje = "⚠️ Error al arrancar el job: " + e.getMessage();
+		}
+	}
+
 	// ─── Getters y Setters ─────────────────────────────────────────────────────
+
+	public String getReporteBatch() {
+		return reporteBatch;
+	}
+
+	public void setReporteBatch(String reporteBatch) {
+		this.reporteBatch = reporteBatch;
+	}
 
 	public Contacto getContacto() {
 		return contacto;
